@@ -49,7 +49,7 @@
 
 ### EF Anti-patterns
 
-For C# code, the preferred path is a Roslyn analyzer. It checks the syntax tree and semantic model, so it can distinguish a real call from a comment, an extension method from a similar string, and read-path from write-path by namespace/attribute/symbol.
+For C# code, the preferred path is a Roslyn analyzer. It checks the syntax tree and semantic model. This lets it distinguish a real call from a comment, an extension method from a similar string, and read-path from write-path by namespace/attribute/symbol.
 
 ```csharp
 // SAE006 rule idea:
@@ -255,11 +255,17 @@ For source-level C# guardrails, the default choice is a Roslyn analyzer. Regex s
 
 **Working example:** `examples/DemoProject/src/DemoProject.Analyzers/HotPathAnalyzer.cs`
 
-**Example 2b — Locks in hot paths:** `SAE013` catches a `lock` / blocking `Monitor` call directly inside a `[HotPath]` method; `SAE014` catches the implicit variant — the lock one or more calls away (a helper with a lock, `Lazy<T>` default mode, a static constructor). SAE014 builds a reverse call graph, which is too heavy for every IDE keystroke: the rule stays off unless CI passes `-p:EnableHotPathDeepAnalysis=true` (a `CompilerVisibleProperty`), so the IDE pays only for SAE013. Static analysis still cannot see through virtual dispatch, delegates or other assemblies, and it cannot say whether a lock actually contends — that half is runtime evidence: [`lock-contention-evidence.md`](lock-contention-evidence.md).
+**Example 2b — Locks in hot paths:** `SAE013` catches a `lock` / blocking `Monitor` call directly inside a `[HotPath]` method; `SAE014` catches the implicit variant — the lock one or more calls away (a helper with a lock, `Lazy<T>` default mode, a static constructor). SAE014 builds a reverse call graph — too heavy for every IDE keystroke. The rule stays off unless CI passes `-p:EnableHotPathDeepAnalysis=true` (a `CompilerVisibleProperty`); the IDE pays only for SAE013. Static analysis still cannot see through virtual dispatch, delegates or other assemblies. It cannot say whether a lock actually contends — that half is runtime evidence: [`lock-contention-evidence.md`](lock-contention-evidence.md).
 
 **Working example:** `examples/DemoProject/src/DemoProject.Analyzers/HotPathLockAnalyzer.cs`
 
-**Example 3 — Layers (the "DbContext in a controller" class):** `BannedApiAnalyzers` cannot express layer rules — it is a flat blacklist. `LayerGuardAnalyzer` promotes the classic NetArchTest layer rules to compile time: `SAE010` flags a DbContext created or injected outside `*.Infrastructure`, `SAE011` flags a domain entity referenced from `*.Api` / `*.Controllers` / `*.Endpoints` (return a DTO instead), and `SAE012` flags a `[Query]` method that mutates state (member assignment or `SaveChanges`/`Add`/`Remove`/`Update`) — the CQRS read path must be side-effect free. The feedback loop moves from "run architecture tests" (~minutes) to a red squiggle (~0.5 s).
+**Example 3 — Layers (the "DbContext in a controller" class):** `BannedApiAnalyzers` cannot express layer rules — it is a flat blacklist. `LayerGuardAnalyzer` promotes the classic NetArchTest layer rules to compile time:
+
+- `SAE010` — a DbContext created or injected outside `*.Infrastructure`;
+- `SAE011` — a domain entity referenced from `*.Api` / `*.Controllers` / `*.Endpoints` (return a DTO instead);
+- `SAE012` — a `[Query]` method that mutates state (member assignment or `SaveChanges`/`Add`/`Remove`/`Update`). The CQRS read path must be side-effect free.
+
+The feedback loop moves from "run architecture tests" (~minutes) to a red squiggle (~0.5 s).
 
 **Working example:** `examples/DemoProject/src/DemoProject.Analyzers/LayerGuardAnalyzer.cs`, attribute — `examples/DemoProject/src/DemoProject.Domain/QueryAttribute.cs`, diagnostics catalog — `tests/conventions/AnalyzerDiagnostics.md`.
 

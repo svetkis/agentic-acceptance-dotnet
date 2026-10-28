@@ -110,10 +110,27 @@ When I tell you're a committer, add ✅ to STARTER_CHARACTER emojis. Make sure t
 
 - **Framework** — `[ADAPT]`: TUnit / xUnit / NUnit / MSTest
 - Run command — `[ADAPT]`: for TUnit use `dotnet run --project tests/...`; for another framework, define the exact command explicitly.
-- Every reproducible, automatable bug fix must include a test: `BUG###_DescriptiveName` (for configuration/documentation/operational/process defects, another regression control is allowed with an explicit rationale)
-- **Trivial fix exception:** a genuinely trivial fix (typo, formatting, comment fix) may skip the regression test **only if** explicitly marked `trivial fix` in the commit message — an unmarked fix without a test blocks the commit. A hidden mark is not an escape hatch; if in doubt, write the test
+- Every reproducible, automatable bug fix must include a test: `BUG###_DescriptiveName`
+- Exception: configuration / documentation / operational / process defects — another regression control is allowed, with an explicit rationale
+- **Trivial fix exception:** a genuinely trivial fix (typo, formatting, comment fix) may skip the regression test **only if** explicitly marked `trivial fix` in the commit message.
+  - An unmarked fix without a test blocks the commit.
+  - The mark is not an escape hatch. If in doubt — write the test.
 - Failing test first → then fix → test passes
-- **Self-checking, fault-sensitive tests only** — every test must determine pass/fail automatically (no manual interpretation), and its assertions must be reachable on every successful path. A test must fail when the behavior its name promises is broken. Forbidden: tests without assertions, `IsNotNull()`-only assertions, assertions that can be bypassed on the successful path (an assert inside an `if` that may not execute), tautological assertions (`x == x`, `expect(true)`), `waitForTimeout` in UI tests, negative-only assertions without a positive control — unless the weaker check *is* the contract and the reason is documented. For critical behavior, verify fault sensitivity explicitly (mutation testing or deliberate fault injection: break the code, confirm the test fails). See the [Non-Validating Tests trap](https://github.com/svetkis/agentic-acceptance-dotnet/blob/main/docs/traps/testing.md#non-validating-tests).
+- **Self-checking, fault-sensitive tests only.** Every test must:
+  - Determine pass/fail automatically — no manual interpretation
+  - Reach its assertions on every successful path
+  - Fail when the behavior its name promises is broken
+
+  Forbidden:
+  - Tests without assertions; `IsNotNull()`-only assertions
+  - Assertions bypassable on the successful path (assert inside an `if` that may not execute)
+  - Tautological assertions (`x == x`, `expect(true)`)
+  - `waitForTimeout` in UI tests
+  - Negative-only assertions without a positive control
+
+  Exception: the weaker check *is* the contract — document the reason.
+  For critical behavior, verify fault sensitivity explicitly: break the code (mutation testing or fault injection), confirm the test fails.
+  See the [Non-Validating Tests trap](https://github.com/svetkis/agentic-acceptance-dotnet/blob/main/docs/traps/testing.md#non-validating-tests).
 
 ## Database Conventions
 
@@ -162,9 +179,10 @@ When I tell you're a committer, add ✅ to STARTER_CHARACTER emojis. Make sure t
 
 - Intentional deviation from standard must be documented with ID: `PERF-###`, `DB-###`, `AUD-###`
 - IDs must be unique — checked by architectural test
-- The registry link is verified in **both** directions by architectural test: every entry's
-  code reference points to an existing file, and the ID appears in that file
-  (see `tests/patterns/DecisionGuardLinkTest.cs`)
+- The arch-test verifies the registry link in **both** directions:
+  - every entry's code reference points to an existing file;
+  - the ID appears in that file.
+  See `tests/patterns/DecisionGuardLinkTest.cs`
 - Example: `// PERF-022: QueryFilter removed — JOIN added 3ms to every query`
 - Full registry template: [`DECISION-GUARDS.md`](../templates/skills/acceptance-bootstrap/DECISION-GUARDS.md)
 
@@ -173,10 +191,17 @@ When I tell you're a committer, add ✅ to STARTER_CHARACTER emojis. Make sure t
 > Any guardrail (test, regex scan, arch-test, linter rule) must answer: **"What specific risk does this cover?"**
 
 - ✅ Guardrail justified by a real incident, a credible threat model, a regulatory requirement, or a documented high-impact failure scenario — **REQUIRED**
-- ✅ Regression test for every reproducible, automatable defect — **REQUIRED** (for configuration/documentation/operational/process defects, another regression control is allowed with an explicit rationale)
-- ⚠️ Zero triggers is **not** sufficient grounds for removal — weigh risk severity, likelihood, maintenance cost, false-positive rate, and compensating controls
+- ✅ Regression test for every reproducible, automatable defect — **REQUIRED**
+- Exception: configuration / documentation / operational / process defects — another regression control is allowed, with an explicit rationale
+- ⚠️ Zero triggers is **not** sufficient grounds for removal.
+  Weigh: risk severity, likelihood, maintenance cost, false-positive rate, compensating controls.
 - ❌ Guardrail with no risk justification at all ("just in case") — **FORBIDDEN** (unjustified guardrail = over-engineering)
-- ❌ Verification of verification without an incident at the level below — **FORBIDDEN** (the [Gates for Gates](https://github.com/svetkis/agentic-acceptance-dotnet/blob/main/docs/traps/agent-behavior.md#gates-for-gates) trap): a control over a control ("verifier of the verifier", tests for a gate, mutation runs over such tests) is justified only by an observed failure of the level below — a real false green. Maximum **one** meta-level, approved by a human; mutation testing targets product test suites, never tests of gates. Detection: `tests/patterns/VerificationDepthTest.cs`
+- ❌ **Gates for Gates** — verification of verification without an incident at the level below — **FORBIDDEN**
+  ([trap](https://github.com/svetkis/agentic-acceptance-dotnet/blob/main/docs/traps/agent-behavior.md#gates-for-gates)):
+  - A control over a control ("verifier of the verifier", tests for a gate, mutation runs over such tests) is justified only by a real false green at the level below.
+  - Maximum **one** meta-level, approved by a human.
+  - Mutation testing targets product test suites — never tests of gates.
+  - Detection: `tests/patterns/VerificationDepthTest.cs`
 
 ## Hard Prohibitions
 

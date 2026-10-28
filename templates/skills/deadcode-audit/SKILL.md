@@ -22,19 +22,22 @@ usable without emoji markers.
 
 ## Purpose and Non-Goals
 
-Agents leave residue: types and methods whose callers were deleted in another
-commit, code kept alive only by tests written for a feature that no longer
-ships, services registered in DI "just in case", `V2`/`Old` renames never
-cleaned up. Your task: produce a **verified** list of dead code candidates and
-drive their removal in waves — without breaking reflection, DI, or public
-contracts.
+Agents leave residue:
+
+- Types and methods whose callers were deleted in another commit.
+- Code kept alive only by tests written for a feature that no longer ships.
+- Services registered in DI "just in case".
+- `V2`/`Old` renames never cleaned up.
+
+Your task: produce a **verified** list of dead code candidates and drive their
+removal in waves — without breaking reflection, DI, or public contracts.
 
 The audit is a **candidate generator, not an auto-deleter**. Detection is
-deliberately reference-based and syntax-only: **name-collision counting errs
-only towards undercounting** — a same-named symbol can mask a candidate, it
+deliberately reference-based and syntax-only. **Name-collision counting errs
+only towards undercounting**: a same-named symbol can mask a candidate, it
 never invents one. False positives still exist (reflection, DI wiring,
-serializer DTOs); the exclusion catalog and the verification protocol below
-are what handle them. Every row requires verification before deletion.
+serializer DTOs). The exclusion catalog and the verification protocol below
+handle them. Every row requires verification before deletion.
 
 Non-goals:
 
@@ -50,16 +53,17 @@ Non-goals:
 
 - **Any C# solution**; most value in codebases where agents write or refactor
   code. Multi-project solutions get the parasitic-test and DI-zombie categories
-  for free; single-project repos without separate test projects strike out C/D
+  for free. Single-project repos without separate test projects strike out C/D
   only — E survives wherever a DI composition root exists (`Program.cs`).
 - **Requires a scanner** (see Procedure §1): a single-file (~700-line)
   syntax-only Roslyn console tool built once per repo. One-shot alternative for
   small repos: generate candidates with IDE "find usages" and run only the
   verification protocol.
 - **Not applicable when:** the codebase is a prototype being actively
-  rewritten (the diff is the audit), or a shipped **contract/library assembly**
-  is in scope — its public API is alive by contract regardless of in-repo
-  references (gate it via `public-api-surface.md`, exclude it here).
+  rewritten (the diff is the audit).
+- Not applicable to shipped **contract/library assemblies** in scope — their
+  public API is alive by contract regardless of in-repo references. Gate them
+  via `public-api-surface.md`; exclude them here.
 
 ## Required Inputs
 
@@ -122,9 +126,9 @@ excluded projects (Roslyn analyzers, in-repo tools); convention-dispatched
 catalogs (namespaces where members are resolved by name/[CallerMemberName] —
 localizers, bot message catalogs); source-generator marker attributes;
 **reflection-populated data-holder projects** — EF entity projects and
-serializer/JSON-DTO projects, where EF mapping or the deserializer "uses" every
-property by name: exclude their members, keep type analysis (one such entry
-collapsed a field-trial repo's B from 107 to 15).
+serializer/JSON-DTO projects. There, EF mapping or the deserializer "uses"
+every property by name: exclude their members, keep type analysis (one such
+entry collapsed a field-trial repo's B from 107 to 15).
 
 **Reportable** = declared in a non-test src project, `public` or `internal`,
 not `override`, not caught by the catalog above. Shipped contract assemblies

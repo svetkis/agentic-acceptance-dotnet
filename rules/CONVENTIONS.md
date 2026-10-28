@@ -2,6 +2,16 @@
 
 > ⚠️ **TEMPLATE** — Adapt to your stack. Replace `[ADAPT]` with your conventions.
 
+## Writing Style
+
+Rules and docs are read by AI agents. Write for fast, lossless parsing:
+
+- Short sentences. One rule per sentence.
+- One rule per line or bullet.
+- Keep each modifier, condition, and exception next to the rule it modifies.
+- Never split a related verb and its object across a long clause.
+- Prefer schematic form: `If X → Y. Exception: Z`, tables, bullets.
+
 ## Test Naming
 
 ### Regression tests (mandatory)
@@ -80,15 +90,17 @@ public void StrongTypedIdAnalyzer_FlagsPrimitiveIdInDomainEntity() { }
 ## Post-change Workflow
 
 ```
-code → dotnet build → tests ([ADAPT]: use `dotnet run --project` for TUnit; for other frameworks, document the command explicitly) → docs → commit
+code → dotnet build → tests → docs → commit
 ```
+
+- `[ADAPT]` — use `dotnet run --project` for TUnit.
+- `[ADAPT]` — for other frameworks, document the exact command explicitly.
 
 ## Determinism in Tests
 
-- Serialization inside tests/snapshots/golden masters must use a **fixed invariant
-  format**: `value.ToString("HH:mm", CultureInfo.InvariantCulture)`, not
-  culture-sensitive standard formats (`"t"`, `"d"`, `"g"`). A golden master recorded
-  on Windows will not reproduce on a Linux CI runner otherwise.
+- Serialization in tests / snapshots / golden masters must use a **fixed invariant format**:
+  `value.ToString("HH:mm", CultureInfo.InvariantCulture)` — never culture-sensitive standard formats (`"t"`, `"d"`, `"g"`).
+  A golden master recorded on Windows will not reproduce on a Linux CI runner otherwise.
 - Random inputs: seeded `Random` only. Time: `TimeProvider` fake or fixed constants.
 - See the trap live: `tests/patterns/CharacterizationTest.cs`.
 

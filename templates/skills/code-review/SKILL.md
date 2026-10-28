@@ -13,7 +13,7 @@ description: >
 ## Purpose and Non-Goals
 
 - Review **only staged changes** (`git diff --cached`) and only added (`+`) lines with immediate context, against architectural rules, ORM constraints, test conventions, and security hygiene.
-- Act as a second, focused reviewer: a dedicated review agent outperforms the agent that wrote the code (Focused Agent), and catches silent task misalignment before it reaches `main` (Silent Misalignment).
+- Act as a second, focused reviewer. A dedicated review agent outperforms the agent that wrote the code (Focused Agent). It catches silent task misalignment before it reaches `main` (Silent Misalignment).
 - **Non-goals:** reviewing unchanged code or entire files without a diff; business-logic sign-off; running `git commit` on the user's behalf.
 
 ## Applicability and Exclusions
@@ -120,7 +120,7 @@ between layers. For changes touching 2+ layers, check:
 - **Architecture:** Domain MUST NOT reference Infrastructure **only if the project has layer separation**.
 - **Tests:** `[Test]` + `await Assert.That(value).IsEqualTo(expected)` (TUnit convention). No xUnit/NUnit syntax.
 - **DateTime — invariant:** All backend dates MUST be UTC instants (`DateTimeKind.Utc`, `timestamptz`). Local time only at the display boundary.
-- **DateTime — time source:** HOW the time is obtained is separate from the invariant. `DateTime.Now` / `DateTime.UtcNow` called directly inside domain/application code — flag it; the source SHOULD be injectable (`TimeProvider.GetUtcNow()`), direct calls are acceptable in composition root or by documented decision. DB-side defaults (`now()`, `GETUTCDATE()`) satisfy the invariant too.
+- **DateTime — time source:** HOW the time is obtained is separate from the invariant. `DateTime.Now` / `DateTime.UtcNow` called directly inside domain/application code — flag it. The source SHOULD be injectable (`TimeProvider.GetUtcNow()`). Exception: direct calls in the composition root or by documented decision. DB-side defaults (`now()`, `GETUTCDATE()`) satisfy the invariant too.
 - **PostgreSQL:** Column names `snake_case` via `.HasColumnName()`.
 - **BUG Pattern:** Every bug fix MUST have `BUG###_DescriptiveName` test.
 

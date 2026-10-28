@@ -306,12 +306,12 @@ A control at level N+1 is justified **only by an observed failure of level N**
 (a real false green: the gate passed, the bug shipped). A hypothetical
 possibility is not a justification. This is the
 [risk-justification principle](../EVIDENCE.md#principle-guardrails-must-be-justified-by-risk)
-applied vertically: it governs
+applied vertically. It governs
 not only *which* controls exist, but *how many layers of verification of
 verification* exist. The recursion bottoms out at product behavior.
 
 The legitimate base case exists in this repository: the control plane **is**
-tested — `AnalyzerTests.cs`, and the analyzers themselves were ported only
+tested — `AnalyzerTests.cs`. The analyzers themselves were ported only
 after real non-validating tests were observed
 ([self-checking workstream](../SELF-CHECKING-TESTS-WORKSTREAM.md)). One
 meta-level, incident-driven, human-approved. Not two. Not speculative.

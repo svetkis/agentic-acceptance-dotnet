@@ -14,8 +14,8 @@ Optional interaction convention (agent-specific): when this skill is active, add
 ## Purpose and Non-Goals
 
 You are a load test operator. Your task is to produce **reproducible** load test
-runs and trustworthy comparisons with history — not to author new load test
-scenarios (see the perf-test-authoring skill) and not to audit code for
+runs and trustworthy comparisons with history. Non-goals: authoring new load
+test scenarios (see the perf-test-authoring skill); auditing code for
 performance smells (see the performance-audit skill).
 
 The classic failure this skill prevents: a load run on a contended machine, in
@@ -84,8 +84,8 @@ The load program (not the operator) should enforce:
 - [ ] Current-run tool output (e.g. `reports/`) is **temporary working output** —
   treat it as disposable.
 - [ ] Every run is archived: report + raw log copied to a persistent history
-  folder (`history/runs/<scenario>/<timestamp>/`), plus a row appended to a
-  rolling summary (CSV) with timestamp, scenario, git branch/commit, duration,
+  folder (`history/runs/<scenario>/<timestamp>/`). Then append a row to the
+  rolling summary (CSV): timestamp, scenario, git branch/commit, duration,
   ok/fail counts, RPS, percentiles, thresholds status.
 - [ ] The history folder is committed after each load-test session (it is the
   only copy that survives cleanups).

@@ -41,8 +41,8 @@ which fails the build when no tests actually executed.
 | History cannot be rewritten | `Allowed to force push: disabled` | `Block force pushes` |
 
 **Why "No one" and not "Maintainers":** a setting that exempts a privileged
-group is a setting that gets used "just this once" under deadline pressure —
-and the pipeline and review are bypassed exactly when they matter most.
+group is a setting that gets used "just this once" under deadline pressure.
+Then the pipeline and review are bypassed exactly when they matter most.
 Closing direct push for everyone turns the discipline into an invariant.
 
 **TRAP: direct push bypasses pipeline and review.** This failure mode needs

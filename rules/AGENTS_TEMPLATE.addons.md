@@ -43,9 +43,9 @@
 
 > Copy if the project uses local dotnet tools (Stryker, format validators, etc.).
 
-- Local tools are pinned with exact versions in `dotnet-tools.json` — an agent
-  running `dotnet tool run` gets the same tool version as CI and as every other
-  developer. Pin the SDK separately via `global.json` (`rollForward: false`)
+- Local tools are pinned with exact versions in `dotnet-tools.json`.
+  An agent running `dotnet tool run` gets the same tool version as CI and as every other developer.
+  Pin the SDK separately via `global.json` (`rollForward: false`)
 - ❌ Running an unpinned/global tool version for a gated check — **FORBIDDEN**
 
 ## Caching
@@ -67,12 +67,11 @@
 - Every `[HotPath]` method must have `{MethodName}_AllocationBudget` test;
   regressions > 10% are forbidden. `[HotPath]` is a project-local marker
   attribute — define your own convention (see `tests/patterns/AllocationBudgetTest.cs`)
-- Every `[HotPath]` method must have `{MethodName}_LockContentionBudget` test —
-  a parallel hammer asserts `Monitor.LockContentionCount` stays within the noise
-  floor; this is the only detector for implicit locks hidden in callees and in
-  other assemblies (see `tests/patterns/LockContentionBudgetTest.cs` and
-  `docs/solutions/lock-contention-evidence.md` for the full evidence ladder,
-  including the SAE013/SAE014 Roslyn rules for direct and call-chain locks)
+- Every `[HotPath]` method must have `{MethodName}_LockContentionBudget` test.
+  A parallel hammer asserts `Monitor.LockContentionCount` stays within the noise floor.
+  This is the only detector for implicit locks hidden in callees and in other assemblies.
+  Full evidence ladder (including SAE013/SAE014 Roslyn rules for direct and call-chain locks):
+  `tests/patterns/LockContentionBudgetTest.cs`, `docs/solutions/lock-contention-evidence.md`
 
 ## Complexity Thresholds
 
@@ -121,7 +120,8 @@
 - Mutation score must not decrease from baseline
 - Survived mutants in critical code must be analyzed and covered or documented
 - Intentional exceptions use `MUTATION-###` ID
-- No Stryker (TUnit / Microsoft Testing Platform): per-change hand-made mutants via the `mutation-verify` skill — diff-scoped, one at a time, revert and verify a clean worktree
+- No Stryker (TUnit / Microsoft Testing Platform): per-change hand-made mutants via the `mutation-verify` skill.
+  Rules: diff-scoped, one mutant at a time, revert, verify on a clean worktree
 
 ## Analyzer Tests
 

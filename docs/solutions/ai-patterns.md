@@ -85,8 +85,17 @@ The agent, seeing that other configurations have QueryFilter, will try to "fix" 
 **Generalization:** Tests for JSON format, not business logic. Catch timezone errors that unit tests don't see.
 
 **Pattern:** `tests/patterns/SnapshotTest.cs` (hand-rolled, zero dependencies)
-**With a library:** `tests/patterns/VerifySnapshotTest.cs` — Verify.TUnit gives readable diffs, auto-scrubbing of `Guid`/`DateTime`, and `.received`/`.verified` workflow. Two adoption traps: (1) blindly accepting a regenerated snapshot lets a contract change slip through review; (2) Verify 33+ enables SponsorCheck — the build fails (SC021) unless the team sponsors or opts out, a licensing decision to record in DECISION-GUARDS.
-**Alternative — Storm Petrel:** baselines live in test code as ordinary values; a source generator emits a `*TestStormPetrel` copy whose manual run rewrites the baseline, so contract changes surface as code diffs in review — an agent cannot silently "accept a snapshot file". MIT, no license gates. xUnit/NUnit/MSTest work out of the box. **TUnit works with two conditions** (verified end-to-end 2026-09, TUnit 1.66.27 / Generator 3.0.1): (1) declare the `[Test]` attribute via `SCAND_STORM_PETREL_GENERATOR_CONFIG` env var (TUnit is not in the generator's default list yet — upstream PR: [storm-petrel#6](https://github.com/Scandltd/storm-petrel/pull/6)); (2) enable TUnit Reflection mode (`[assembly: TUnit.Core.ReflectionMode]` in a dedicated file) — TUnit's own source generator cannot see test classes emitted by other generators. Traps and recipe: `tests/patterns/StormPetrelSnapshotTest.cs`.
+**With a library:** `tests/patterns/VerifySnapshotTest.cs` — Verify.TUnit gives readable diffs, auto-scrubbing of `Guid`/`DateTime`, and `.received`/`.verified` workflow.
+Two adoption traps:
+(1) Blindly accepting a regenerated snapshot lets a contract change slip through review.
+(2) Verify 33+ enables SponsorCheck: the build fails (SC021) unless the team sponsors or opts out. Record this licensing decision in DECISION-GUARDS.
+**Alternative — Storm Petrel:** baselines live in test code as ordinary values. A source generator emits a `*TestStormPetrel` copy whose manual run rewrites the baseline. Contract changes surface as code diffs in review — an agent cannot silently "accept a snapshot file". MIT, no license gates. xUnit/NUnit/MSTest work out of the box.
+
+**Storm Petrel + TUnit works with two conditions** (verified end-to-end 2026-09, TUnit 1.66.27 / Generator 3.0.1):
+1. Declare the `[Test]` attribute via `SCAND_STORM_PETREL_GENERATOR_CONFIG` env var. TUnit is not in the generator's default list yet — upstream PR: [storm-petrel#6](https://github.com/Scandltd/storm-petrel/pull/6).
+2. Enable TUnit Reflection mode (`[assembly: TUnit.Core.ReflectionMode]` in a dedicated file). TUnit's own source generator cannot see test classes emitted by other generators.
+
+Traps and recipe: `tests/patterns/StormPetrelSnapshotTest.cs`.
 
 #### Snapshot tooling landscape (2026-09)
 
@@ -131,8 +140,8 @@ The agent, seeing that other configurations have QueryFilter, will try to "fix" 
 **Generalization:** Hierarchical agent instructions co-located with code layers. A single `AGENTS.md` quickly bloats and loses relevance.
 
 **See also — LSP/MCP for code reading:** give the agent a Language Server
-Protocol tool (e.g. the [Serena](https://github.com/oraios/serena) MCP server)
-so it reads code through symbol navigation (find definition, references,
+Protocol tool (e.g. the [Serena](https://github.com/oraios/serena) MCP server).
+The agent then reads code through symbol navigation (find definition, references,
 rename preview) instead of raw file dumps. On a codebase beyond toy size this
 lets the agent read code by symbol instead of whole files, saving context and making edits precise.
 Without it, the agent greps whole files, burns context, and edits "by feel" —

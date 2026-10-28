@@ -86,7 +86,7 @@ Test immediately red
 - **Layers stop being independent.** Domain depends on Application, Application on Infrastructure, Infrastructure on Domain.
 - **Parallel compilation breaks.** Build becomes sequential, CI time grows.
 - **Tests stop isolating.** A unit test drags in half the codebase because of the cycle.
-- **Entity leak — hidden cycle.** Application returns `Booking` (Entity) instead of DTO. This is not a cycle in `.csproj`, but a semantic cycle: Application pulls ORM logic, lazy loading, navigation properties — and testing the layer in isolation becomes impossible.
+- **Entity leak — hidden cycle.** Application returns `Booking` (Entity) instead of DTO. This is not a cycle in `.csproj`, but a semantic cycle: Application pulls ORM logic, lazy loading, navigation properties. Testing the layer in isolation becomes impossible.
 - **Agent amplifies drift.** Seeing that "others already do this", it adds more usings to the same layer.
 
 ### Why the agent doesn't see it
@@ -267,8 +267,8 @@ Roslyn analyzer pack with 200+ rules that catch exactly this class of subtle mis
 </PackageReference>
 ```
 
-Adopt selectively: enable the categories that match your agent's recurring bugs in
-`.editorconfig` (`dotnet_diagnostic.MA0002.severity = error`), keep the rest off — a wall of
+Adopt selectively. Enable the categories that match your agent's recurring bugs in
+`.editorconfig` (`dotnet_diagnostic.MA0002.severity = error`); keep the rest off. A wall of
 unsurveyed warnings trains the agent (and the team) to ignore diagnostics. Treat it as a
 complement to `BannedApiAnalyzers` (your project-specific blacklist, see the
 [Dependency Drift](#dependency-drift) trap) and custom analyzers (your architectural rules),

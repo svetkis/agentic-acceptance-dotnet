@@ -66,9 +66,9 @@ false safety: the runner-level version is a broken test count, this one is a bro
 evidence source.
 
 Production case (2026-09-05): a project restoring through a corporate Artifactory
-NuGet proxy ran `dotnet list package --vulnerable`; a solution containing
+NuGet proxy ran `dotnet list package --vulnerable`. A solution containing
 `Newtonsoft.Json 12.0.1` (GHSA-5crp-9r3c-p9vr, High) reported "has no vulnerable
-packages" through the proxy and the same command against `api.nuget.org` reported the
+packages" through the proxy. The same command against `api.nuget.org` reported the
 advisory. The audit had been green for the wrong reason.
 
 ### Root Causes
@@ -81,14 +81,14 @@ advisory. The audit had been green for the wrong reason.
 ### Solution
 
 1. **Positive control (canary).** Before the real check, run the gate against an input
-   with a **known finding** — e.g. a throwaway project referencing a package version
+   with a **known finding**. Example: a throwaway project referencing a package version
    with a public advisory that will not be retroactively withdrawn. If the canary
    produces no finding, the evidence source is unavailable and the run is inconclusive.
 2. **Tri-state exit codes.** `0` = clean, `1` = findings, `2` = **inconclusive**
    (canary silent, source unreachable, partial restore). CI treats `2` as a failure —
    the gate fails closed.
 3. **Separate the data path from the evidence path** when they need different sources:
-   restore through the corporate proxy, run the vulnerability check with `--source`
+   restore through the corporate proxy. Run the vulnerability check with `--source`
    pointing at a feed that actually serves advisories. Scope the override to the
    check only, so routine restores stay on the corporate feed.
 4. Detect inconclusive output explicitly (network errors, `NU####` codes, partial

@@ -4,8 +4,8 @@
 > deletes the overload it considers dead, or widens a class to `public` so
 > another project can use it. Inside the repository every test stays green —
 > the consumers of the contract break silently, at their next build. `public`
-> is the path of least resistance for an agent: it always compiles, it always
-> works locally, and nothing in the build asks whether the surface was supposed
+> is the path of least resistance for an agent: it always compiles, and it
+> always works locally. Nothing in the build asks whether the surface was supposed
 > to change. This solution makes the public surface a **declared artifact**:
 > every change to it is a conscious act recorded in a file, and that file's
 > diff is the report.
@@ -64,7 +64,7 @@ solution has three layers, not one.
 
 Everything is `internal` unless it is *deliberately* part of the contract. This
 is the fail-closed default: a new type or member that nobody decided to export
-is invisible outside the assembly — even if the agent forgot every rule, an
+is invisible outside the assembly. Even if the agent forgot every rule, an
 accidental consumer cannot see it.
 
 Practical effect for agents: renaming an internal method is free — no contract
@@ -152,7 +152,7 @@ The workflow this forces:
    can own this step).
 
 Bootstrap: on day one, generate the initial file contents (code fix or
-diagnostic messages), then **review the list itself** — anything on it that is
+diagnostic messages). Then **review the list itself** — anything on it that is
 not supposed to be a contract gets demoted to `internal` right away. After
 bootstrap, a 50-line unshipped diff is not a rubber stamp; it is a design
 review request.
@@ -219,10 +219,13 @@ Both sides of the guardrail run in [`examples/DemoProject/`](../../examples/Demo
 
 Two field findings from wiring the demo (both cost real debugging time — do not rediscover them):
 
-1. **Bootstrap without an IDE.** The RS0016 code fix is unreliable outside Visual Studio, and the declaration line
-   format has no single canonical write-up (properties are declared as separate `.get`/`.init` accessor lines,
-   enum members as `Member = value -> EnumType`, record structs get both a parameterless and a primary
-   constructor line, nullable reference types get a trailing `!`). Do not hand-write the bootstrap: empty the
+1. **Bootstrap without an IDE.** The RS0016 code fix is unreliable outside Visual Studio. The declaration line
+   format also has no single canonical write-up:
+   properties are declared as separate `.get`/`.init` accessor lines;
+   enum members as `Member = value -> EnumType`;
+   record structs get both a parameterless and a primary constructor line;
+   nullable reference types get a trailing `!`.
+   Do not hand-write the bootstrap: empty the
    files, then let the analyzer generate every line itself —
 
    ```bash
@@ -233,7 +236,7 @@ Two field findings from wiring the demo (both cost real debugging time — do no
    `PublicAPI.Shipped.txt` (that move *is* the "what do we admit has shipped" review).
 
 2. **RS0017 severity needs the csproj.** `.editorconfig` `dotnet_diagnostic` escalation works for RS0016 (reported
-   on the `.cs` location) but is silently ignored for RS0017 (reported on the `.txt` declaration line) — a
+   on the `.cs` location). It is silently ignored for RS0017 (reported on the `.txt` declaration line) — a
    `[*.txt]` or `[PublicAPI.*.txt]` section does not help. Use `<WarningsAsErrors>RS0016;RS0017</WarningsAsErrors>`
    in the csproj.
 

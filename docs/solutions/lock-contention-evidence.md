@@ -10,9 +10,9 @@
 ## The trap
 
 An agent "fixes" a race by taking a lock — directly, or one call away where review
-does not look: a helper with a lock inside, `Lazy<T>` with the default publication
-mode, a static constructor (the CLR runs type initializers under a lock),
-`Console.WriteLine`, a cache with eviction. Single-threaded tests stay green, the
+does not look. Examples: a helper with a lock inside, `Lazy<T>` with the default
+publication mode, a static constructor (the CLR runs type initializers under a
+lock), `Console.WriteLine`, a cache with eviction. Single-threaded tests stay green, the
 allocation budget stays green; under parallel load the threads serialize on the
 lock and throughput collapses.
 

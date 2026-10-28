@@ -19,10 +19,11 @@ between audits.
 ## 1. The Minimum: `TreatWarningsAsErrors` Already Does Half the Work
 
 Since .NET 8, `dotnet restore` runs a vulnerability audit for **direct**
-dependencies by default (transitive coverage became the SDK default in later
-versions; verify your SDK's behavior in the
-[NuGet audit docs](https://learn.microsoft.com/nuget/concepts/auditing-packages))
-and emits NU1901–NU1904 as warnings. If the build
+dependencies by default and emits NU1901–NU1904 as warnings.
+Transitive coverage became the SDK default in later versions —
+verify your SDK's behavior in the
+[NuGet audit docs](https://learn.microsoft.com/nuget/concepts/auditing-packages).
+If the build
 already runs with `TreatWarningsAsErrors=true` (as in
 [`ci/github-actions/safe-ci.yml`](../../ci/github-actions/safe-ci.yml)),
 those warnings fail the build — no new properties required.
@@ -79,9 +80,9 @@ under deadline pressure will happily add `<NoWarn>NU1903</NoWarn>` or a
 A suppressed vulnerability is accepted risk, and accepted risk has an owner
 and a deadline. Same lifecycle discipline as the existing
 [`ci/scripts/check-guardrail-lifecycle.sh`](../../ci/scripts/check-guardrail-lifecycle.sh)
-check, which scans every suppression mechanism the same way — `NuGetAuditSuppress`
-entries, `<NoWarn>` in csproj/props, and `#pragma warning disable` in sources —
-each requiring an adjacent comment with an owner and a review date:
+check. It scans every suppression mechanism: `NuGetAuditSuppress`
+entries, `<NoWarn>` in csproj/props, and `#pragma warning disable` in sources.
+Each requires an adjacent comment with an owner and a review date:
 
 ```xml
 <ItemGroup>

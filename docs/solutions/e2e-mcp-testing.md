@@ -6,9 +6,9 @@
 ## The trap
 
 An agent can write code that compiles, passes unit tests, and passes its own
-review — and still break a user flow end-to-end: the booking button saves
-nothing, the Telegram bot answers with last week's menu, a stale cache serves
-the canceled slot. None of the Level 1–2 controls see this, because the break
+review — and still break a user flow end-to-end. Examples: the booking button
+saves nothing; the Telegram bot answers with last week's menu; a stale cache
+serves the canceled slot. None of the Level 1–2 controls see this, because the break
 lives in the interaction between deployed components, not in any single file.
 
 ## The pattern
