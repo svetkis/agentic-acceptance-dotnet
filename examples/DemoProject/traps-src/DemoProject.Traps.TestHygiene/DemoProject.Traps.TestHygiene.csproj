@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- RS0030 default severity is a warning. The trap must fail the build even
+         without -p:TreatWarningsAsErrors, so the demo is deterministic. -->
+    <WarningsAsErrors>RS0030</WarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- NOT part of DemoProject.sln: this project is intentionally broken —
+       test-hygiene trap must FAIL the build, and the solution must stay green.
+       The analyzer package itself comes from ../../Directory.Build.props;
+       only the test-scoped ban list is added here. -->
+  <ItemGroup>
+    <AdditionalFiles Include="BannedSymbols.txt" />
+  </ItemGroup>
+
+</Project>

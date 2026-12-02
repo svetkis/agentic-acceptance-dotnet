@@ -77,8 +77,34 @@ protected override void OnModelCreating(ModelBuilder builder)
 | `AUD-###` | Audit or logging decision | `ArchitectureRules.cs` (ID uniqueness) |
 | `ARCH-###` | Layer or module boundary decision | Add to test yourself |
 | `SEC-###` | Security rule exception (public webhook) | Add to test yourself |
+| `CI-###` | Pipeline governance deviation (red-main window, batching, pipeline cost above budget, local-run credit) | Add to test yourself |
 
-> **Uniqueness test:** `ArchitectureRules.cs` template checks that `PERF-###`, `DB-###`, `AUD-###` are unique across the codebase. Duplicate = build failure. Prefixes `ARCH-###` and `SEC-###` — extensions; add them to the regex test (`(PERF|DB|AUD|ARCH|SEC)-\d{3}`) as needed.
+> **Uniqueness test:** `ArchitectureRules.cs` template checks that `PERF-###`, `DB-###`, `AUD-###` are unique across the codebase. Duplicate = build failure. Prefixes `ARCH-###`, `SEC-###`, and `CI-###` — extensions; add them to the regex test (`(PERF|DB|AUD|ARCH|SEC|CI)-\d{3}`) as needed.
+
+### CI-### — pipeline governance
+
+The base rule is "a change is gated before merge". Some teams deliberately relax it
+to keep agent throughput: batch verification after merge, a red-main window with an
+agent healer, or credit for a signed local run. Each of these is a **governance
+decision**, not a pipeline tweak — it trades detection latency for throughput.
+
+A `CI-###` record must state:
+
+- **Window:** how long the deviation is allowed to hold (a run, a batch, a day). Unbounded = not allowed.
+- **Notification:** who learns that main is red, and through what channel.
+- **Blast radius:** what must wait for green (deploy to dev/prod, release, migrations).
+- **Owner and review date:** same lifecycle as any other guard.
+- **Exit condition:** what makes the deviation unnecessary (e.g., pipeline cost back under budget).
+
+Typical entries:
+
+| Entry | Deviation | Hard limit |
+|-------|-----------|------------|
+| `CI-001` | Heavy integration gate runs after merge, per batch | Deploy waits for green; batch window ≤ 1 day |
+| `CI-002` | Red main tolerated while an agent heals it | One failure in flight; notification on second |
+| `CI-003` | Signed local run credited as gate evidence | Bound to the pushed tree hash; smoke subset still runs in CI |
+
+If the deviation starts hiding real failures, retire it — the exit condition is not optional.
 
 ---
 

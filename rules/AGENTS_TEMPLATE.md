@@ -132,6 +132,42 @@ When I tell you're a committer, add ✅ to STARTER_CHARACTER emojis. Make sure t
   For critical behavior, verify fault sensitivity explicitly: break the code (mutation testing or fault injection), confirm the test fails.
   See the [Non-Validating Tests trap](https://github.com/svetkis/agentic-acceptance-dotnet/blob/main/docs/traps/testing.md#non-validating-tests).
 
+### Quarantine
+
+> Quarantine is debt with an owner and a deadline. It is not a skip.
+> Procedure: [quarantine-workoff.md](https://github.com/svetkis/agentic-acceptance-dotnet/blob/main/docs/solutions/quarantine-workoff.md).
+
+- ❌ Quarantining a test to make the gate green — **FORBIDDEN**. Escalate instead.
+- ❌ A suspected race in product code is never quarantined. It is a bug.
+- A quarantined test stays in the build and runs in a non-blocking job. It is not skipped or deleted.
+- Entry requires evidence: same commit, ≥ 3 runs, both outcomes, failure signature, root-cause class.
+- Entry also requires owner, ticket, and review date. The ticket is created in the **same commit**.
+- Entry lands in the committed registry (`tests/quarantine.json`), never in a comment or `[Ignore]`.
+- The agent whose change hit the red gate may diagnose, but may not approve its own entry.
+- A test added in the current change that fails goes back to its author. It has no flake history.
+- Exit is one of: fixed and re-enabled (N consecutive green runs), moved to the right level, replaced by a more specific check, or deleted with evidence that it cannot fail.
+- Deletion without replacement is accepted risk: record a Decision Guard (`AUD-###`).
+- An expired review date fails the gate. Extending it is a Decision Guard record, not a date edit.
+- The registry is guarded by `tests/patterns/QuarantineRegistryTest.cs`: schema, expiry, count ratchet, no silent deletion.
+- If entries are added faster than they are closed for two periods in a row, stop accepting new entries until the backlog drains.
+
+### Verification Cost and Stopping
+
+> Verification is a resource. A gate that is too expensive or unreadable fails the team, not the bug.
+> Audit: [ci-cost-audit](https://github.com/svetkis/agentic-acceptance-dotnet/blob/main/templates/skills/ci-cost-audit/SKILL.md).
+> Traps: [unreadable-gate](https://github.com/svetkis/agentic-acceptance-dotnet/blob/main/docs/traps/agent-behavior.md#unreadable-gate), [quota-burn](https://github.com/svetkis/agentic-acceptance-dotnet/blob/main/docs/traps/agent-behavior.md#quota-burn).
+
+- Every gate has a recorded wall-time budget — `[ADAPT]`: seconds per local gate, minutes per PR gate.
+- A change must not raise pipeline time beyond the budget. Raising it needs a recorded justification.
+- Every test has a timeout. One hang must not consume the runner.
+- ❌ `Thread.Sleep` / fixed `Task.Delay` for synchronization in tests — **FORBIDDEN**. Use a condition wait.
+- Failure output must carry the cause: test id, `file:line`, assertion diff — inside a log budget, with a full artifact.
+- ❌ Changing code outside the task scope to make an unrelated gate pass — **FORBIDDEN**.
+- Stop rule: 3 failed attempts on one gate → stop. 2 identical failure signatures → stop immediately.
+- Infrastructure-class failure (runner, network, image pull, timeout) is never retried by the agent. Escalate.
+- Stopping with a structured report is a valid task outcome. Silence and quota burn are not.
+- Report on stop: symptom, evidence (run IDs, artifacts), attempts, class, ranked hypotheses, what a human must decide.
+
 ## Database Conventions
 
 > `[ADAPT]` — Replace with your DB naming conventions.

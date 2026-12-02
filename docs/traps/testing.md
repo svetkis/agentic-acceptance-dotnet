@@ -284,3 +284,82 @@ See `tests/patterns/PropertyBasedTest.cs`
 
 - [non-validating-tests](testing.md#non-validating-tests) — examples-only is the cousin:
   the test executes but constrains almost nothing
+
+
+## Quarantine Without Exit
+
+### Scenario
+
+A test fails in CI on a commit that did not touch its code. The agent re-runs it,
+it passes. Instead of diagnosing, the agent adds the test to a skip list so the gate
+goes green and the task closes.
+
+Two months later the list has 40 entries. Nobody remembers what they tested.
+Three of them were not flaky at all: they were the only tests covering a payment
+timeout, a cache invalidation, and a retry loop that now silently drops messages.
+The gate is green. Those behaviors are unverified.
+
+### Why This Is Dangerous
+
+A quarantine is a **fail-open gate by construction**: it turns red into green
+without changing the system. That is exactly the tool an agent needs to close a task,
+so it will be used, and it will be used more than the team expects.
+
+- Every entry removes coverage and keeps the pipeline green — the loss is invisible.
+- A flaky test is often a real defect signaling through noise: a race, a missing
+  transaction boundary, a timeout too tight for production. Quarantining hides
+  the signal, not the defect.
+- The bucket has no natural drain. Entry is one line of config; exit needs a diagnosis
+  and a fix. Without a forced exit, entries only accumulate.
+- Silent extension is invisible: editing a date looks like maintenance, not like
+  accepting risk.
+
+### Root Causes
+
+- Quarantine is modeled as a **state**, not as **debt with an owner and a deadline**.
+- Entry costs seconds; exit costs hours. The incentive is one-directional.
+- The registry is prose (`[Ignore("flaky")]`, a comment, a wiki page) — nothing can
+  check it, so nothing does.
+- No distinction between "test is wrong" and "product is wrong". Infrastructure noise
+  and real races land in the same bucket.
+- The agent that hit the red gate is the same actor that decides to quarantine.
+  It has no reason to escalate and every reason to unblock itself.
+
+### Solution
+
+Treat entry as cheap and **work-off as mandatory and measured**. The full loop —
+entry evidence, state machine, exit criteria, TTLs, and metrics — is in
+[quarantine-workoff.md](../solutions/quarantine-workoff.md).
+
+The four rules that carry the weight:
+
+1. **Entry needs evidence, not a declaration.** Same commit, at least three reruns,
+   both outcomes observed, failure signature recorded, root-cause class assigned.
+   A test that was never green is not flaky — it goes back to its author.
+2. **Entry creates the repair task in the same commit.** Owner, ticket, review date.
+   "Later" is how the bucket becomes a graveyard.
+3. **Exit is one of four dispositions, all verified:** fixed and re-enabled (N
+   consecutive green runs), moved to the right level, replaced by a more specific
+   check, or deleted with evidence that it cannot fail. Deletion without replacement
+   is accepted risk — it needs a Decision Guard record.
+4. **The registry is code and the gate reads it.** Expired review date fails the gate.
+   Count is a ratchet. If entries added exceed entries closed for two periods in a
+   row, stop accepting new quarantine entries until the backlog drains.
+
+The agent's own failure does not authorize it to quarantine. It escalates.
+
+### Pattern
+
+See `tests/patterns/QuarantineRegistryTest.cs` — schema completeness, no expired
+entries, count ratchet, no silent deletion of a quarantined test.
+
+### Related Traps
+
+- [false-safety](testing.md#false-safety) — the same shape one level down: green
+  while nothing is checked
+- [non-validating-tests](testing.md#non-validating-tests) — a quarantined test is
+  the strongest form of "green but not verifying"
+- [gates-for-gates](agent-behavior.md#gates-for-gates) — the emergency exit
+  is a real control only if it is itself controlled
+- [false-green-gate](testing.md#false-green-gate) — both are fail-open; that one
+  hides a dead source, this one hides a dead test

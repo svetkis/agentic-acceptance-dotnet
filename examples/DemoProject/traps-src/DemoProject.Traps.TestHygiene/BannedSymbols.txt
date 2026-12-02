@@ -1,0 +1,2 @@
+M:System.Threading.Thread.Sleep(System.Int32);Use a condition wait (poll the observable, or await the signal) with a timeout instead of a fixed sleep. AGENT-GUARD: a fixed sleep makes the test slow and flaky; scope this ban to unit-test projects.
+M:System.Threading.Tasks.Task.Delay(System.Int32);Use a condition wait with a timeout, or inject a clock/TimeProvider. AGENT-GUARD: a fixed delay is a latent flake.

@@ -512,3 +512,145 @@ entries are the same class of signal.
 ### Pattern
 
 See `docs/solutions/public-api-surface.md`
+
+
+## Unreadable Gate
+
+### Scenario
+
+A CI run fails after three hours. The runner hits its log limit and truncates the
+job output mid-traceback. The agent receives the last 200 lines: progress bars,
+cached-test markers, and the line `Process completed with exit code 1`.
+
+The agent cannot see which test failed. It has two available moves: rerun and hope,
+or change something unrelated "to be safe". It does both. The rerun fails again,
+the changed code introduces a second problem, and the quota is gone before anyone
+knows what the original failure was.
+
+### Why This Is Dangerous
+
+For an agent, **a gate it cannot read is operationally fail-open**. The gate still
+stops the pipeline, but it stops it without transferring information, so the agent
+cannot act correctly — only randomly. Three consequences follow:
+
+- The agent's failure mode becomes expensive guessing: retries, shotgun edits,
+  unrelated changes that must be reverted later.
+- The team learns to rerun instead of diagnose, because the first run told them nothing.
+- The gate's real detection rate becomes invisible: failures that were never read
+  cannot be counted as caught or missed.
+
+A human can often reconstruct the cause from the tail, a local rerun, or memory of
+the suite. An agent has none of those. The old human-shaped output was acceptable
+because the reader compensated; under agent load the compensation does not exist.
+
+### Root Causes
+
+- Output designed for a human reader: progress bars, color, per-test chatter.
+- The runner log limit is smaller than the volume a failing suite produces.
+- No machine-readable failure artifact; everything lives in one text stream.
+- Infrastructure failure, test failure, and build failure share one exit code and
+  one output shape.
+- Failure details are printed before the noisy part that truncates them.
+
+### Solution
+
+Treat the failure output as a **contract**, not as a log.
+
+1. **Structured failure block.** On a non-zero exit, print:
+   `FAILED <test id>`, `at <file>:<line>`, expected/actual diff, duration, run ID.
+   Nothing else in that block.
+2. **Failures only in the summary.** Passing tests produce a count, not a line each.
+3. **Machine-readable artifact always.** JUnit XML / TRX uploaded on success and
+   on failure, independent of the job status. The agent reads the artifact, not the log.
+4. **Budget the output.** If the failure block would exceed N lines, write it to the
+   artifact and print a pointer plus the first failure.
+5. **Distinct exit codes** for build, test, and infrastructure failure. Infrastructure
+   failures are never presented as test failures.
+6. **A canary for the gate itself.** A scheduled job with a deliberately failing test
+   proves the failure block is still readable. Output formats rot silently; this is
+   the same fail-closed idea as the [false-green-gate](testing.md#false-green-gate) canary.
+
+### Pattern
+
+`ci/scripts/run-and-verify-tests.sh` (exit-code and count verification) plus a JUnit
+artifact; the reading side is specified in `templates/skills/ci-cost-audit/SKILL.md`
+§Signal quality.
+
+### Related Traps
+
+- [false-green-gate](testing.md#false-green-gate) — the other fail-open direction:
+  a gate that reports success while verifying nothing
+- [agent-circles](#agent-circles) — rerun-and-hope is the entry point to the loop
+- [quota-burn](#quota-burn) — what an unreadable gate costs when the agent has no stop rule
+
+
+## Quota Burn
+
+### Scenario
+
+The agent sees a red gate. It reruns. Red. It reruns with a different filter. Red.
+It adds `--no-restore`, then `--blame-hang`, then edits an unrelated test. On the
+sixth attempt the agent quota is exhausted; the coordinator reports "cannot proceed
+without a human" — after several hours and with no diagnosis.
+
+The failure was an infrastructure timeout. No amount of retrying or code editing
+could have fixed it.
+
+### Why This Is Dangerous
+
+The agent has no native model of cost. Every attempt looks equally promising, and
+the prompt says "make the gate pass". Without a stopping condition, the rational
+behavior for an agent is to keep trying — including changing code that was not
+broken, which turns one problem into several.
+
+- Quota is spent on the wrong problem, so real work stops.
+- Each retry produces more diff noise, and the eventual human has to separate the
+  original failure from the attempts.
+- The absence of a decision point hides a real conclusion: "this needs a human".
+
+### Root Causes
+
+- No attempt budget in the task or the constitution — retries are unbounded.
+- Failure classification absent: "my change is wrong" and "the environment is broken"
+  are handled identically.
+- No escalation artifact: the agent has no defined way to stop and report.
+- The coordinator's "needs a human" is treated as a failure, not as a valid outcome.
+
+### Solution
+
+A **stop rule** with an output — stopping is a deliverable, not a surrender.
+
+| Condition | Action |
+|-----------|--------|
+| 3 attempts on the same gate failed | stop |
+| 2 identical failure signatures in a row | stop immediately |
+| Failure class is infrastructure (timeout, runner, network, image pull) | never retry; escalate |
+| The fix would touch code outside the task scope | stop; scope decision needed |
+| Test is in quarantine and the entry is expired | stop; the debt is the task |
+
+On stop, produce one structured report:
+
+```text
+SYMPTOM:     <test id / gate> — <one line>
+EVIDENCE:    <run IDs, artifact paths, failure signature>
+ATTEMPTS:    <what was tried, in order>
+CLASS:       product | test | infrastructure | unknown
+HYPOTHESES:  <ranked, with the check that would confirm each>
+NEEDS:       <human decision | ticket | more authority>
+```
+
+- Stopping with this report is a **successful** task outcome.
+- Retrying after a stop requires new evidence, not a new idea.
+- The attempt budget is per gate, not per conversation.
+
+### Pattern
+
+`templates/skills/task-compliance/SKILL.md` (scope gate) and
+`docs/solutions/human-audit-bridge.md` (the human handoff format); quarantine
+handoff in [quarantine-workoff.md](../solutions/quarantine-workoff.md).
+
+### Related Traps
+
+- [unreadable-gate](#unreadable-gate) — the most common source of blind retries
+- [agent-circles](#agent-circles) — the same pathology applied to code fixes instead of gate runs
+- [gates-for-gates](#gates-for-gates) — building more machinery instead of stopping

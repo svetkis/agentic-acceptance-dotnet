@@ -23,6 +23,7 @@ dotnet run --project tests/DemoProject.Traps.Tests
 | `AllocationBudgetHotspot.cs` | `new List<int>` in a method with `[HotPath]` | `AllocationBudgetTests` (baseline + 10%) |
 | `DemoProject.Analyzers` sources (complexity > 3) | Methods over the cyclomatic complexity threshold | `ComplexityRatchetTests` |
 | `DemoProject.Traps.PublicApi/` | Public helper never declared in the contract; shipped method renamed; another deleted | PublicApiAnalyzers — RS0016/RS0017 build errors |
+| `DemoProject.Traps.TestHygiene/` | `Thread.Sleep` in test code | BannedApiAnalyzers — RS0030 build error, ban list scoped to the test project |
 
 ## Usage
 
@@ -30,10 +31,12 @@ dotnet run --project tests/DemoProject.Traps.Tests
 2. "Fix" a trap (remove the violation) — the test turns green.
 3. Use it for team onboarding: "this is what a guardrail catches when an agent breaks the architecture".
 
-## Build-Time Trap (PublicApi)
+## Build-Time Traps
 
-The surface-leak trap is a **build-time** guardrail, so its demo is a failing *build*, not a failing test —
-it lives outside `DemoProject.sln` on purpose. Run it:
+Build-time guardrails demos are failing *builds*, not failing tests. Both projects
+live outside `DemoProject.sln` on purpose — the solution must stay green.
+
+### PublicApi
 
 ```bash
 dotnet build traps-src/DemoProject.Traps.PublicApi
@@ -42,4 +45,17 @@ dotnet build traps-src/DemoProject.Traps.PublicApi
 Expected: build failure with `error RS0016` (public symbols that leaked out undeclared) and
 `error RS0017` (declared symbols that were renamed or deleted). The green counterpart is
 `src/DemoProject.Domain/` — the same wiring with a fully declared surface (`PublicAPI.Shipped.txt`).
-The `traps-guardrails` CI job verifies both directions.
+
+### TestHygiene
+
+```bash
+dotnet build traps-src/DemoProject.Traps.TestHygiene
+```
+
+Expected: build failure with `error RS0030` (a banned symbol: `Thread.Sleep`). The ban list
+is scoped to this project, so production code that legitimately blocks is unaffected.
+The fix is a condition wait with a timeout, not a longer sleep — the green counterpart is
+any test that polls an observable or awaits a signal.
+
+The `traps-guardrails` CI job verifies all three directions: trap tests fail, both trap
+builds fail, and each fails with its expected diagnostic.

@@ -57,6 +57,33 @@ e.g. by injected-defect catch rate — has not been performed.
 Break-even cells marked "observed case" restate incidents from the single
 project described above — they are illustrations, not benchmarks.
 
+### Runtime cost of verification (not measured)
+
+The tables above price setup and maintenance. They do not price **running** the
+controls per change: runner minutes, wall time, retry rate, and agent quota spent
+on failed gates. That cost is invisible in git history and it scales with commit
+throughput, not with team size — which is exactly the axis agents change.
+
+| Metric | Definition | Collection |
+|--------|------------|------------|
+| Gate wall time p50 / p95 | Elapsed time per gate | CI history, ≥ 20 runs |
+| Runner minutes per change | Compute cost, not wall time | CI billing or job durations |
+| Retry rate | Reruns / runs | CI history |
+| Agent quota per green gate | Quota consumed before the gate went green | Agent session logs |
+| Cost per caught defect | (runner minutes + agent quota) / defects caught at that gate | Join gate outcomes with fix commits |
+
+Status in the observed case: **not measured**. Every number above would be a new
+measurement, not an existing one.
+
+The asymmetry matters. Benefit is counted (bugs caught, table at the top); runtime
+cost is not, so the default recommendation drifts toward "add another check".
+A control whose runtime cost exceeds its budget is a liability even when it catches
+bugs — it prices the whole pipeline up for every change.
+
+Rule for new controls: state the runtime cost estimate at review. If the estimate
+exceeds the gate budget, record a Decision Guard (`AUD-###`) with the accepted
+trade-off, or move the control to a slower lane.
+
 ### Grooming ROI (Control Maintenance)
 
 | Skill | Cost | Break-even |

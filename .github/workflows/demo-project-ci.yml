@@ -93,6 +93,22 @@ jobs:
           echo "$output" | grep -q "error RS0016" || { echo "::error::RS0016 (undeclared public symbol) did not fire"; exit 1; }
           echo "$output" | grep -q "error RS0017" || { echo "::error::RS0017 (removed/renamed declared symbol) did not fire"; exit 1; }
 
+      # GUARDRAIL: Test-hygiene trap — the ban list is scoped to a test project,
+      # so the demo is a failing BUILD, not a failing test. A fixed sleep in test
+      # code must fail with RS0030 (banned API).
+      - name: Test Hygiene Trap (Expect Build Failure RS0030)
+        run: |
+          set +e
+          output=$(dotnet build examples/DemoProject/traps-src/DemoProject.Traps.TestHygiene/DemoProject.Traps.TestHygiene.csproj --configuration Release 2>&1)
+          status=$?
+          set -e
+          echo "$output"
+          if [ "$status" -eq 0 ]; then
+            echo "::error::TestHygiene trap built — the test-scoped banned-API guardrail did not fire"
+            exit 1
+          fi
+          echo "$output" | grep -q "error RS0030" || { echo "::error::RS0030 (banned Thread.Sleep) did not fire"; exit 1; }
+
   repo-quality:
     runs-on: ubuntu-latest
     name: Repo Quality (docs & skills)

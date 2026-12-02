@@ -52,6 +52,7 @@ All templates are `copy-paste friendly`. Each contains comments `// TRAP:` and `
 | **DapperGuardRules** | Dapper / Raw SQL guardrails: parameterization, injections, timeouts | [tests/patterns/DapperGuardRules.cs](../tests/patterns/DapperGuardRules.cs) | — |
 | **ArchUnitNetSliceTest** | Cyclic dependencies between slices (ArchUnitNET) | [tests/patterns/ArchUnitNetSliceTest.cs](../tests/patterns/ArchUnitNetSliceTest.cs) | `examples/DemoProject/tests/DemoProject.Traps.Tests/ArchUnitNetSliceTest.cs` |
 | **RatchetTest** | Public types and tests did not decrease | [tests/patterns/RatchetTest.cs](../tests/patterns/RatchetTest.cs) | `examples/DemoProject/tests/DemoProject.Tests/RatchetTests.cs` |
+| **QuarantineRegistryTest** | Quarantine is debt, not a skip: full record per entry, no expired review date, count ratchet, no silent deletion of a quarantined test | [tests/patterns/QuarantineRegistryTest.cs](../tests/patterns/QuarantineRegistryTest.cs) | — |
 | **SnapshotTest** | JSON serialization contract, OpenAPI | [tests/patterns/SnapshotTest.cs](../tests/patterns/SnapshotTest.cs) | `examples/DemoProject/tests/DemoProject.Tests/SnapshotTests.cs` |
 | **VerifySnapshotTest** | Snapshot contract via Verify.TUnit: readable diffs, auto-scrubbing of `Guid`/`DateTime`; traps — auto-accepted snapshots, TUnit version lockstep, Verify 33+ SponsorCheck license gate | [tests/patterns/VerifySnapshotTest.cs](../tests/patterns/VerifySnapshotTest.cs) | `examples/DemoProject/tests/DemoProject.Tests/VerifySnapshotTests.cs` |
 | **StormPetrelSnapshotTest** | Baseline-in-code snapshot via source generator: contract changes are ordinary code diffs; agent cannot silently accept a snapshot file. TUnit needs env-var config + Reflection mode | [tests/patterns/StormPetrelSnapshotTest.cs](../tests/patterns/StormPetrelSnapshotTest.cs) | `examples/DemoProject/tests/DemoProject.Tests/StormPetrelSnapshotTests.cs` |
@@ -102,6 +103,7 @@ Exception: `templates/skills/acceptance-bootstrap/` contains supporting template
 | [tech-debt-audit](../templates/skills/tech-debt-audit/SKILL.md) | Once per sprint / before quarterly planning |
 | [deadcode-audit](../templates/skills/deadcode-audit/SKILL.md) | Once per quarter / after feature removal or mass agent refactors (dead types/members, parasitic tests, DI zombies; scanner-driven, verified with rg before deletion, cleanup in waves) |
 | [test-audit](../templates/skills/test-audit/SKILL.md) | After 3-5 features / before release |
+| [ci-cost-audit](../templates/skills/ci-cost-audit/SKILL.md) | Monthly / when pipeline time grows >20% / after a CI incident (truncated log, runner timeout, quota burn) / when an agent adds a batch of tests |
 | [simplicity-audit](../templates/skills/simplicity-audit/SKILL.md) | Once per sprint / when code is hard to explain |
 | [ux-audit](../templates/skills/ux-audit/SKILL.md) | During UI rework / before beta |
 | [type-safety](../templates/skills/type-safety/SKILL.md) | On PR with Domain/DTO / when refactoring identifiers |
@@ -148,6 +150,9 @@ Read before implementation — each trap explains **why** a guardrail exists.
 | [over-engineering](traps/agent-behavior.md#over-engineering) | Agent builds an architectural cathedral instead of a simple solution | [simplicity-audit](../templates/skills/simplicity-audit/SKILL.md) |
 | [non-validating-tests](traps/testing.md#non-validating-tests) | Test is green but cannot fail when behavior breaks | [test-audit](../templates/skills/test-audit/SKILL.md), [mutation-audit](../templates/skills/mutation-audit/SKILL.md), [mutation-verify](../templates/skills/mutation-verify/SKILL.md) |
 | [false-green-gate](traps/testing.md#false-green-gate) | Gate over an external source answers "clean" when the source stopped serving data | canary + tri-state exit codes in audit scripts |
+| [quarantine-without-exit](traps/testing.md#quarantine-without-exit) | A flaky test is skipped to make the gate green; the bucket grows, coverage silently drops, nobody comes back | [quarantine-workoff.md](solutions/quarantine-workoff.md): entry evidence + owner/ticket/TTL + forced exit + [QuarantineRegistryTest.cs](../tests/patterns/QuarantineRegistryTest.cs) |
+| [unreadable-gate](traps/agent-behavior.md#unreadable-gate) | Runner truncates the failure output; the agent cannot see the cause and can only retry or guess — a gate that cannot be read is fail-open for an agent | structured failure block + JUnit/TRX artifact + output budget + gate canary; [ci-cost-audit](../templates/skills/ci-cost-audit/SKILL.md) §Signal quality |
+| [quota-burn](traps/agent-behavior.md#quota-burn) | Agent retries and shotgun-edits until the quota is gone, with no stopping condition and no escalation artifact | stop rule (3 attempts / 2 identical signatures / infra class) + structured handoff; [task-compliance](../templates/skills/task-compliance/SKILL.md) |
 | [surface-leak](traps/agent-behavior.md#surface-leak) | Agent widens visibility "for convenience", renames or removes public symbols — repo tests stay green, consumers of the contract break | [public-api-surface.md](solutions/public-api-surface.md): PublicApiAnalyzers + internal-by-default + IVT allowlist |
 | [gates-for-gates](traps/agent-behavior.md#gates-for-gates) | Agents build gates for gates, then tests for those gates, then mutation runs over those tests — verification recursion where no level is backed by an observed failure | [VerificationDepthTest.cs](../tests/patterns/VerificationDepthTest.cs) + [guardrails-review](../templates/skills/guardrails-review/SKILL.md) (audit, don't construct) + risk justification ([EVIDENCE.md](EVIDENCE.md)) |
 
@@ -167,6 +172,8 @@ Read before implementation — each trap explains **why** a guardrail exists.
 | [repository-settings-as-guardrails.md](solutions/repository-settings-as-guardrails.md) | Server-side repo settings (GitLab / GitHub) as guardrails: merge gate, protected branches, no force push — enforcement that cannot be bypassed locally |
 | [nuget-audit-as-error.md](solutions/nuget-audit-as-error.md) | NuGet audit warnings (NU1901–NU1904: vulnerable packages low→critical, direct and transitive) as build errors — Level 1 gate that hardens version-audit |
 | [public-api-surface.md](solutions/public-api-surface.md) | Public API surface as a declared artifact: PublicApiAnalyzers (RS0016/RS0017, `*REMOVED*` flow) + internal-by-default + `InternalsVisibleTo` allowlist; the `PublicAPI.Unshipped.txt` diff is the contract-change report for review. Level 1; libraries and shared contracts, not single-app deployments. Working demo: `DemoProject.Domain` (green) + `DemoProject.Traps.PublicApi` (red, build-failure trap verified in CI) |
+| [quarantine-workoff.md](solutions/quarantine-workoff.md) | Test quarantine as debt with an owner and a deadline: entry evidence gate, machine-readable registry, state machine, four verified exit dispositions, class-based TTLs, anti-abuse rules, and the throughput metric that freezes intake when the bucket grows faster than it drains |
+| [local-run-attestation.md](solutions/local-run-attestation.md) | Ship the Behavior Checks earlier: a signed local run credited by CI — content-bound to the tree hash, required set owned by CI, environment pinned, single-use, with a CI canary. Threat model and what it does not solve (nondeterminism, coverage, local cost) |
 | [EVIDENCE.md](EVIDENCE.md) | Effectiveness metrics and ROI of the control levels (observed case), risk-justification principle for guardrails |
 | [ARCHITECTURE-INVENTORY.md](../templates/skills/acceptance-bootstrap/ARCHITECTURE-INVENTORY.md) | Template for recording current architecture before implementing guardrails |
 | [DECISION-GUARDS.md](../templates/skills/acceptance-bootstrap/DECISION-GUARDS.md) | Template for intentional deviation registry (`PERF-###`, `DB-###`, `AUD-###`) |
@@ -216,13 +223,14 @@ Active plans: [SELF-CHECKING-TESTS-WORKSTREAM.md](SELF-CHECKING-TESTS-WORKSTREAM
 | [nuget-audit-as-error.md](solutions/nuget-audit-as-error.md) | Vulnerable NuGet dependencies fail the build (`NuGetAuditMode=all` + warnings-as-errors) |
 | [ci/lefthook.yml](../ci/lefthook.yml) | Template for local pre-commit hooks (lefthook): format + static checks on staged files — enforcement the agent cannot forget |
 | [ci/scripts/run-and-verify-tests.sh](../ci/scripts/run-and-verify-tests.sh) | Finds and runs all test projects via `dotnet run --project`, then verifies that tests actually ran (not 0 ran) |
-| [ci/scripts/verify-before-push.sh](../ci/scripts/verify-before-push.sh) | Local CI-parity check before pushing: repo scripts + Release build with warnings-as-errors + demo suites (green and expected-red) |
+| [ci/scripts/verify-before-push.sh](../ci/scripts/verify-before-push.sh) | Local CI-parity check before pushing: repo scripts + Release build with warnings-as-errors + demo suites (green and expected-red) + both build-time traps (RS0016/RS0017, RS0030) |
+| [local-run-attestation.md](solutions/local-run-attestation.md) | The design that turns the local CI-parity run into gate evidence: tree-hash binding, CI-owned required set, pinned environment, signature, single use, CI canary |
 | [ci/scripts/check-skills.sh](../ci/scripts/check-skills.sh) | Verifies every skill against SKILL-CONTRACT.md (structure, checklist, finding schema) |
 | [ci/scripts/check-links.sh](../ci/scripts/check-links.sh) | Verifies that referenced artifact paths exist |
 | [ci/scripts/check-knowledge-map.sh](../ci/scripts/check-knowledge-map.sh) | Verifies this map covers all skills, patterns, docs, and rules |
 | [ci/scripts/check-guardrail-lifecycle.sh](../ci/scripts/check-guardrail-lifecycle.sh) | Verifies guardrail lifecycle rules for skills and docs |
 | [.github/workflows/demo-project-ci.yml](../.github/workflows/demo-project-ci.yml) | CI of this repository — builds DemoProject and DemoProject.MinimalApi |
-| `traps-guardrails` job in `demo-project-ci.yml` | Ensures intentionally broken tests in DemoProject.Traps actually fail (guardrails are working) |
+| `traps-guardrails` job in `demo-project-ci.yml` | Ensures intentionally broken tests in DemoProject.Traps actually fail, and both build-time traps fail with their expected diagnostic (RS0016/RS0017 surface leak, RS0030 test-hygiene ban) |
 
 ---
 

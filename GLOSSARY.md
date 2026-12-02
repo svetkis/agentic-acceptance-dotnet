@@ -28,6 +28,7 @@
 | **ratchet** | borrowed | A check on metric monotonicity: the value must not degrade (public type count, test count, complexity). From the mechanical ratchet. |
 | **baseline** | industry-standard | The recorded current value of a metric from which a ratchet forbids degradation. |
 | **guardrail** | methodology-specific | Any control artifact (check, gate, audit, instruction) that constrains the action space of an agent or developer. |
+| **quarantine** | borrowed | A bounded, recorded exclusion of a test from the blocking gate. Not a skip: the test still runs in a non-blocking job, and the entry must carry evidence, an owner, a ticket, and a review date. Exit is a verified re-enable or a deletion with evidence — see [quarantine-workoff.md](docs/solutions/quarantine-workoff.md). |
 | **Decision Guard** | methodology-specific | See "Code Patterns". |
 | **Zero Trust (analogy)** | borrowed | The "never trust, always verify" security model; in Agentic Acceptance — an analogy: no agent artifact is considered correct without a check. Not a claim of implementing Zero Trust Architecture. |
 | **skill** | methodology-specific | Instruction + checklist for an agent role (audit, review, onboarding). |
